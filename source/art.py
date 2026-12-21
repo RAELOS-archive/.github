@@ -1,6 +1,14 @@
-"""Banner (light, dark) and avatar for the RAELOS-archive profile: one gate per course."""
+"""Banner (light, dark) and avatar for the RAELOS-archive profile: one gate per course.
+
+When a course is closed out, set its last field to True and run: python3 source/art.py
+Then move the course from the "gates closed" line to the table in profile/README.md.
+Needs Google Chrome to turn the SVGs into PNGs (the labels use Avenir Next, so render on a Mac).
+"""
 from pathlib import Path
-OUT = Path(__file__).parent / "org"
+import subprocess
+import tempfile
+OUT = Path(__file__).resolve().parent
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 COURSES = [("cybsec", "#168f7a", True), ("SWD", "#5b4bd6", True), ("SWT", "#c2410c", False),
            ("DIP", "#be185d", False), ("Haskell", "#4d7c0f", False), ("OS", "#1d4ed8", False)]
 W, H, DW, DH = 1280, 400, 124, 222
@@ -60,3 +68,15 @@ def avatar():
 
 for name, t in THEMES.items(): (OUT / f"banner-{name}.svg").write_text(banner(t))
 (OUT / "avatar.svg").write_text(avatar())
+
+
+def png(svg, target, width, height, scale):
+    with tempfile.TemporaryDirectory() as profile:
+        subprocess.run([CHROME, "--headless=new", f"--user-data-dir={profile}", "--hide-scrollbars", "--no-first-run",
+                        "--default-background-color=00000000", f"--force-device-scale-factor={scale}",
+                        f"--window-size={width},{height}", f"--screenshot={target}", svg.as_uri()],
+                       check=True, capture_output=True, timeout=60)
+
+
+for name in THEMES: png(OUT / f"banner-{name}.svg", OUT.parent / "profile" / f"banner-{name}.png", W, H, 2)
+png(OUT / "avatar.svg", OUT.parent / "avatar.png", 512, 512, 1)
